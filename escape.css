@@ -1,0 +1,12 @@
+body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#e6f1ff}
+nav{padding:16px;background:#151c35}nav a{color:#5eead4;margin-right:16px}
+#cyber-escape{max-width:640px;margin:24px auto;padding:0 16px}
+.ce-card{background:#151c35;border:1px solid #2b3763;border-radius:12px;padding:20px}
+.ce-card pre{background:#05070f;color:#4ade80;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-all}
+.ce-card input{padding:10px;width:60%;border-radius:8px;border:1px solid #2b3763}
+.ce-card button{padding:10px 14px;border:0;border-radius:8px;background:#5eead4;cursor:pointer;margin:4px}
+.ce-bar{height:10px;background:#2b3763;border-radius:5px}
+#ce-progress{height:100%;width:0;background:#5eead4;border-radius:5px;transition:width .6s}
+#ce-lock{font-size:64px;text-align:center;margin:12px}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
