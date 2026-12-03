@@ -1,19 +1,19 @@
 const enigmes = [
   { titre: "Énigme 1 : Cryptographie",
-    texte: "Le pirate a laissé un message chiffré (chiffre de César). Quel est le mot de passe ?",
-    code: "SDUHIHX",
-    indice: "Chaque lettre est décalée de 3 positions.",
-    reponse: btoa("PAREFEU") },
+    texte: "Le message du pirate est protégé par deux couches. Quel est le mot de passe ?",
+    code: "WkxVQVBVTFNTTA==",
+    indice: "Commencez par décoder le format. Ensuite, pensez à César.",
+    reponse: "bd3a021143918bacff8dee5bf61b4f49f946c2b85c420e624845e25a10dcf95b" },
   { titre: "Énigme 2 : Forensics",
-    texte: "Voici un journal du serveur. Quelle adresse IP a réussi à pirater le compte admin ?",
-    code: "10:01 192.168.1.12 login user OK\n10:02 45.33.12.9 login admin ECHEC\n10:02 45.33.12.9 login admin ECHEC\n10:03 45.33.12.9 login admin OK\n10:04 192.168.1.20 login admin ECHEC",
-    indice: "Cherchez plusieurs échecs suivis d'un succès.",
-    reponse: btoa("45.33.12.9") },
-  { titre: "Énigme 3 : Web Security",
-    texte: "Ce code construit une requête SQL à partir de la saisie. Comment s'appelle cette vulnérabilité ? (2 mots)",
-    code: "query = \"SELECT * FROM users WHERE name='\" + saisie + \"'\";",
-    indice: "On « injecte » du code dans la base de données.",
-    reponse: btoa("INJECTIONSQL") }
+    texte: "Quelle adresse IP externe a volé des données après avoir pris un compte ?",
+    code: "01:58 203.0.113.7 login admin ECHEC\n01:58 203.0.113.7 login admin ECHEC\n01:59 203.0.113.7 login admin ECHEC\n02:03 10.0.0.5 login backup OK\n02:04 10.0.0.5 download rapport.pdf 2MB\n02:10 198.51.100.23 login root ECHEC\n02:11 198.51.100.77 login marie ECHEC\n02:11 198.51.100.77 login marie ECHEC\n02:12 198.51.100.77 login marie OK\n02:14 198.51.100.77 download clients.db 900MB\n02:20 203.0.113.7 logout",
+    indice: "Reliez trois événements : échecs, succès, puis gros téléchargement.",
+    reponse: "3696668f6f827407e5ff469091d3da2449de15b914b45b1afe87aeb5436f3ecb" },
+  { titre: "Énigme 3 : Reverse Engineering",
+    texte: "Quel code secret ce programme accepte-t-il ?",
+    code: "function verifier(saisie) {\n  const t = [75, 82, 91, 70, 79];\n  return saisie === t.map((n, i) => String.fromCharCode(n - i)).reverse().join(\"\");\n}",
+    indice: "Soustrayez à chaque nombre sa position (à partir de 0), convertissez en ASCII, puis inversez.",
+    reponse: "f7863d352fe6789f0cfe6e59e9e7e3c0db36a403e0d40a7fa9ba75bd32f51b29" }
 ];
 
 let etape = 0;
@@ -37,9 +37,11 @@ function afficher() {
   jeu.querySelector("pre").textContent = e.code;
   const msg = document.getElementById("ce-msg");
   document.getElementById("ce-hint").onclick = () => msg.textContent = "💡 " + e.indice;
-  jeu.querySelector("form").onsubmit = ev => {
+  jeu.querySelector("form").onsubmit = async ev => {
     ev.preventDefault();
-    if (btoa(unescape(encodeURIComponent(normaliser(jeu.querySelector("input").value)))) === e.reponse) {
+    const octets = new TextEncoder().encode(normaliser(jeu.querySelector("input").value));
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", octets))].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (hash === e.reponse) {
       etape++; afficher();
     } else {
       msg.textContent = "❌ Mauvaise réponse, réessayez.";
