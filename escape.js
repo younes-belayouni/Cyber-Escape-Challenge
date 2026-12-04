@@ -1,52 +1,39 @@
-const enigmes = [
-  { titre: "Énigme 1 : Cryptographie",
-    texte: "Le message du pirate est protégé par deux couches. Quel est le mot de passe ?",
-    code: "WkxVQVBVTFNTTA==",
-    indice: "Commencez par décoder le format. Ensuite, pensez à César.",
-    reponse: "bd3a021143918bacff8dee5bf61b4f49f946c2b85c420e624845e25a10dcf95b" },
-  { titre: "Énigme 2 : Forensics",
-    texte: "Quelle adresse IP externe a volé des données après avoir pris un compte ?",
-    code: "01:58 203.0.113.7 login admin ECHEC\n01:58 203.0.113.7 login admin ECHEC\n01:59 203.0.113.7 login admin ECHEC\n02:03 10.0.0.5 login backup OK\n02:04 10.0.0.5 download rapport.pdf 2MB\n02:10 198.51.100.23 login root ECHEC\n02:11 198.51.100.77 login marie ECHEC\n02:11 198.51.100.77 login marie ECHEC\n02:12 198.51.100.77 login marie OK\n02:14 198.51.100.77 download clients.db 900MB\n02:20 203.0.113.7 logout",
-    indice: "Reliez trois événements : échecs, succès, puis gros téléchargement.",
-    reponse: "3696668f6f827407e5ff469091d3da2449de15b914b45b1afe87aeb5436f3ecb" },
-  { titre: "Énigme 3 : Reverse Engineering",
-    texte: "Quel code secret ce programme accepte-t-il ?",
-    code: "function verifier(saisie) {\n  const t = [75, 82, 91, 70, 79];\n  return saisie === t.map((n, i) => String.fromCharCode(n - i)).reverse().join(\"\");\n}",
-    indice: "Soustrayez à chaque nombre sa position (à partir de 0), convertissez en ASCII, puis inversez.",
-    reponse: "f7863d352fe6789f0cfe6e59e9e7e3c0db36a403e0d40a7fa9ba75bd32f51b29" }
-];
-
-let etape = 0;
-const jeu = document.getElementById("ce-game");
-const cadenas = document.getElementById("ce-lock");
-const normaliser = s => s.toUpperCase().replace(/\s+/g, "");
-
+(() => {
+const $ = id => document.getElementById(id), jeu = $("ce-game");
+let etape, score, fin, horloge;
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
+function hud() { $("ce-score").textContent = score; $("ce-step").textContent = etape + "/" + ENIGMES.length; }
+function ecran(titre, texte, bouton) {
+  jeu.innerHTML = `<div class="ce-card"><h2>${titre}</h2><p>${texte}</p><button>${bouton}</button></div>`;
+  jeu.querySelector("button").onclick = demarrer;
+}
+function demarrer() {
+  etape = 0; score = 0; fin = Date.now() + 20 * 60000; clearInterval(horloge); horloge = setInterval(tic, 500);
+  Scene3D.set(0); tic(); afficher();
+}
+function tic() {
+  const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+  $("ce-time").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  if (!s) { clearInterval(horloge); ecran("⛔ Temps écoulé", "Le pirate garde le contrôle.", "Recommencer"); }
+}
 function afficher() {
-  document.getElementById("ce-progress").style.width = (etape / enigmes.length * 100) + "%";
-  if (etape === enigmes.length) {
-    cadenas.textContent = "🔓";
-    jeu.innerHTML = '<div class="ce-card"><h3>🎉 Mission réussie ! Serveur libéré.</h3><button id="ce-restart">Rejouer</button></div>';
-    document.getElementById("ce-restart").onclick = () => { etape = 0; cadenas.textContent = "🔒"; afficher(); };
-    return;
-  }
-  const e = enigmes[etape];
-  jeu.innerHTML = `<form class="ce-card"><h3>${e.titre}</h3><p>${e.texte}</p><pre></pre>
-    <input aria-label="Votre réponse" placeholder="Votre réponse" required>
-    <button>Vérifier</button><button type="button" id="ce-hint">Indice</button>
-    <p id="ce-msg" role="status"></p></form>`;
+  hud();
+  if (etape === ENIGMES.length) { clearInterval(horloge); return ecran("🏆 Serveur libéré !", "Score final : " + score + " points.", "Rejouer"); }
+  const e = ENIGMES[etape];
+  jeu.innerHTML = `<form class="ce-card"><div class="ce-tag">Pare-feu ${etape + 1} · ${e.cat}</div><h2>${e.t}</h2><p>${e.q}</p><pre></pre>
+  <input aria-label="Votre réponse" placeholder="Votre réponse" autocomplete="off" spellcheck="false" required>
+  <button>Vérifier</button><button type="button" id="ce-hint">Indice (-50)</button><p id="ce-msg" role="status"></p></form>`;
   jeu.querySelector("pre").textContent = e.code;
-  const msg = document.getElementById("ce-msg");
-  document.getElementById("ce-hint").onclick = () => msg.textContent = "💡 " + e.indice;
-  jeu.querySelector("form").onsubmit = async ev => {
-    ev.preventDefault();
-    const octets = new TextEncoder().encode(normaliser(jeu.querySelector("input").value));
-    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", octets))].map(b => b.toString(16).padStart(2, "0")).join("");
-    if (hash === e.reponse) {
-      etape++; afficher();
-    } else {
-      msg.textContent = "❌ Mauvaise réponse, réessayez.";
-      cadenas.classList.remove("shake"); void cadenas.offsetWidth; cadenas.classList.add("shake");
-    }
+  const form = jeu.querySelector("form"), msg = $("ce-msg"); let aide = false, occupe = false;
+  $("ce-hint").onclick = () => { if (!aide) { aide = true; score -= 50; hud(); } msg.textContent = "💡 " + e.hint; };
+  form.onsubmit = async ev => {
+    ev.preventDefault(); if (occupe) return; occupe = true;
+    let v = form.querySelector("input").value.trim(); if (!e.exact) v = v.toUpperCase().replace(/\s+/g, "");
+    const ok = e.pwn ? /^[ -~]{12}NEPO$/.test(v) : await sha(v) === e.rep;
+    if (!form.isConnected) return; occupe = false;
+    if (ok) { score += 200; etape++; Scene3D.set(etape); afficher(); }
+    else { score -= 20; hud(); Scene3D.erreur(); msg.textContent = "❌ Accès refusé (-20)"; form.classList.remove("bad"); void form.offsetWidth; form.classList.add("bad"); }
   };
 }
-afficher();
+ecran("Mission", "6 pare-feu : cryptographie, forensics, réseau, web, reverse et pwn. +200 par réussite, -20 par erreur, -50 par indice.", "Lancer la mission");
+})();

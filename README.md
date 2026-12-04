@@ -1,20 +1,12 @@
 # Cyber Escape Challenge
 
-Mini-jeu d'évasion numérique pour la Nuit de l'Info.
+Mini-jeu 3D pour la Nuit de l'Info : 6 énigmes de cybersécurité à résoudre en 20 minutes.
 
-## Mission
-Un pirate a verrouillé le serveur de notre application.
-Le joueur doit résoudre 3 énigmes pour le libérer.
+## Jouer
+https://younes-belayouni.github.io/Cyber-Escape-Challenge/
 
-## Énigmes
-1. Cryptographie
-2. Digital Forensics
-3. Web Security
+## Catégories
+Cryptographie, Forensics, Réseau, Web, Reverse Engineering, Pwn
 
 ## Technologies
-HTML, CSS, JavaScript
-
-## Lancer le projet
-    python3 -m http.server 8000
-
-Puis ouvrir http://localhost:8000
+HTML, CSS, JavaScript, Three.js
